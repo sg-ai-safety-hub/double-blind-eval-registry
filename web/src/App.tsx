@@ -9,7 +9,7 @@ import { RecordPage } from './pages/Record.tsx'
 import { Search } from './pages/Search.tsx'
 import { CopyButton, Icon, NotFound, RegistryContext, TooltipLayer, Waiting } from './ui.tsx'
 
-const NAME = 'Double Blind Eval Registry'
+const NAME = 'OpenClaims'
 
 function useRoute(): Route {
   const [route, setRoute] = useState(() => parseRoute(window.location.hash))
