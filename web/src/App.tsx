@@ -130,6 +130,8 @@ export default function App() {
       <footer>
         <div className="wrap foot-in">
           <span>{NAME} {version}</span>
+          <span>Run by <a href="https://openmined.org" target="_blank" rel="noopener noreferrer">OpenMined</a> and <a
+            href="https://aisafety.sg" target="_blank" rel="noopener noreferrer">SASH</a></span>
           <span className="idc">Policy <span className="mono">{policyHash.slice(0, 7)}</span>
             <CopyButton value={policyHash} label="Copy the policy file's SHA-256" /></span>
         </div>
