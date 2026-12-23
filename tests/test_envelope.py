@@ -31,12 +31,23 @@ def envelope(payload: bytes | str | None = None, **fields) -> dict:
     return env
 
 
-def unpadded_payload() -> str:
-    """Base64 of a statement whose encoding needs '=' padding, with the padding stripped."""
+def flip_pad_bit(encoded: str) -> str:
+    """Set one unused RFC 4648 trailing padding bit on a padded base64 string."""
+    alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+    idx = -3 if encoded.endswith("==") else -2
+    return encoded[:idx] + alphabet[alphabet.index(encoded[idx]) ^ 1] + encoded[idx + 1:]
+
+
+def padded_payload() -> str:
     body = json.dumps(STATEMENT).encode()
     while len(body) % 3 == 0:
         body += b" "  # trailing whitespace is valid JSON
-    return b64(body).rstrip("=")
+    return b64(body)
+
+
+def unpadded_payload() -> str:
+    """Base64 of a statement whose encoding needs '=' padding, with the padding stripped."""
+    return padded_payload().rstrip("=")
 
 
 def raw(obj) -> bytes:
@@ -125,14 +136,29 @@ def test_payload_type_must_be_in_toto():
         "ünïcode",
         7,
         "!!!!",  # the upstream model's lenient decoding would turn this into empty bytes
+        flip_pad_bit(padded_payload()),
     ],
-    ids=["no-padding", "embedded-newline", "urlsafe-alphabet", "non-ascii", "not-a-string", "not-base64"],
+    ids=["no-padding", "embedded-newline", "urlsafe-alphabet", "non-ascii", "not-a-string", "not-base64",
+         "non-canonical-pad-bit"],
 )
 def test_payload_must_be_standard_base64(payload):
     # Rejected either by the upstream model ("payload: ...") or by our strict check on top of it.
     env = envelope()
     env["payload"] = payload
     rejected(raw(env), "payload(: | is not standard base64)")
+
+
+@pytest.mark.parametrize(
+    "sig",
+    [
+        flip_pad_bit(b64(b"s")),
+        b64(b"s")[:-2] + "\n" + b64(b"s")[-2:],
+    ],
+    ids=["non-canonical-pad-bit", "embedded-newline"],
+)
+def test_signature_must_be_canonical_standard_base64(sig):
+    env = envelope(signatures=[{"sig": sig}])
+    rejected(raw(env), "signature is not standard base64")
 
 
 @pytest.mark.parametrize(
