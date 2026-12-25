@@ -234,7 +234,8 @@ def test_parse_does_not_modify_its_input():
 # --- crypto_material and device_evidence -----------------------------------------------
 
 @pytest.mark.parametrize("field", ["crypto_material", "device_evidence"])
-@pytest.mark.parametrize("value", ["not base64!", "e30", "e30=\n"], ids=["garbage", "unpadded", "newline"])
+@pytest.mark.parametrize("value", ["not base64!", "e30", "e30=\n", "e31="],
+                         ids=["garbage", "unpadded", "newline", "non-canonical-pad-bit"])
 def test_attested_sections_must_be_standard_base64(field, value):
     # check 2 hashes their decoded bytes, so a lenient decoder must not get to choose them.
     invalid(changed(f"{KEY_BINDING}.{field}", value), field)

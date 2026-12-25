@@ -42,6 +42,14 @@ class StatementHeader(BaseModel):
     predicate: dict
 
 
+def decode_canonical_b64(value: str) -> bytes:
+    """Decode canonical RFC 4648 standard base64 (padded, no whitespace, zero trailing pad bits)."""
+    raw = base64.b64decode(value, validate=True)
+    if base64.b64encode(raw).decode("ascii") != value:
+        raise ValueError("non-canonical base64 padding bits")
+    return raw
+
+
 def parse_receipt(raw: bytes) -> Receipt:
     try:
         receipt = _parse(raw)
@@ -68,12 +76,17 @@ def _parse(raw: bytes) -> Receipt:
     if envelope.payload_type != spec.PAYLOAD_TYPE:
         raise Unrecognized(f"payloadType must be {spec.PAYLOAD_TYPE!r}, got {_short(envelope.payload_type)}")
 
-    # 3. Payload bytes. The model decodes base64 leniently (it drops invalid characters),
-    #    so the payload must also be standard base64 as written.
+    # 3. Payload and signature bytes. The model decodes base64 leniently (it drops invalid characters),
+    #    so both must also be standard base64 as written. That includes the unused bits before the
+    #    padding, which b64decode(validate=True) ignores and RFC 4648 section 3.5 wants to be zero.
     try:
-        base64.b64decode(obj["payload"], validate=True)
+        decode_canonical_b64(obj["payload"])
     except ValueError as e:
         raise Unrecognized(f"payload is not standard base64: {e}") from e
+    try:
+        decode_canonical_b64(obj["signatures"][0]["sig"])
+    except ValueError as e:
+        raise Unrecognized(f"signature is not standard base64: {e}") from e
     statement = _json(envelope.payload, "payload")
 
     # 5. Statement values, checked before 4 so a statement that isn't an object gets a clear error.

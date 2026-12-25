@@ -9,7 +9,6 @@ strict: every value must already have its JSON type; nothing is coerced.
 Extra fields are allowed everywhere, but only the modelled fields are ever read or displayed.
 """
 
-import base64
 import logging
 import re
 from typing import Annotated, Any, Literal
@@ -18,6 +17,7 @@ import jiter
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 from registry import index, spec
+from registry.envelope import decode_canonical_b64
 from registry.model import Accepted
 
 log = logging.getLogger(__name__)
@@ -136,7 +136,7 @@ class CryptoMaterial(_Model):
 
 def _signing_key(crypto_material: str) -> str:
     """The data of crypto_material's one spec.SIGNING_KEY_ID item: the key's SPKI DER, as lowercase hex."""
-    raw = base64.b64decode(crypto_material, validate=True)
+    raw = decode_canonical_b64(crypto_material)
     try:
         decoded = jiter.from_json(raw, allow_inf_nan=False, catch_duplicate_keys=True)
     except ValueError as e:
@@ -177,7 +177,7 @@ class KeyBinding(_Model):
     @field_validator("device_evidence")
     @classmethod
     def _standard_base64(cls, value: str) -> str:
-        base64.b64decode(value, validate=True)
+        decode_canonical_b64(value)
         return value
 
     @field_validator("crypto_material")
