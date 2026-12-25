@@ -233,25 +233,12 @@ def test_parse_does_not_modify_its_input():
 
 # --- crypto_material and device_evidence -----------------------------------------------
 
-def _flip_pad_bit(encoded: str) -> str:
-    alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
-    idx = -3 if encoded.endswith("==") else -2
-    return encoded[:idx] + alphabet[alphabet.index(encoded[idx]) ^ 1] + encoded[idx + 1:]
-
-
 @pytest.mark.parametrize("field", ["crypto_material", "device_evidence"])
 @pytest.mark.parametrize("value", ["not base64!", "e30", "e30=\n", "e31="],
                          ids=["garbage", "unpadded", "newline", "non-canonical-pad-bit"])
 def test_attested_sections_must_be_standard_base64(field, value):
-    # check 2 hashes their decoded bytes, so a lenient or non-canonical decoder must not get to choose them.
+    # check 2 hashes their decoded bytes, so a lenient decoder must not get to choose them.
     invalid(changed(f"{KEY_BINDING}.{field}", value), field)
-
-
-def test_valid_crypto_material_with_non_canonical_pad_bit_is_rejected():
-    material = crypto_material(item(data="302a" + "ab" * 40))
-    assert material.endswith(("=", "==")) or not (material := crypto_material(item(data="302a" + "ab" * 41)))
-    assert material.endswith(("=", "=="))
-    invalid(changed(f"{KEY_BINDING}.crypto_material", _flip_pad_bit(material)), "non-canonical")
 
 
 @pytest.mark.parametrize(

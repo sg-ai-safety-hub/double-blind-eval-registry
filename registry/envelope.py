@@ -76,9 +76,9 @@ def _parse(raw: bytes) -> Receipt:
     if envelope.payload_type != spec.PAYLOAD_TYPE:
         raise Unrecognized(f"payloadType must be {spec.PAYLOAD_TYPE!r}, got {_short(envelope.payload_type)}")
 
-    # 3. Payload and signature bytes. The upstream model decodes base64 leniently (dropping invalid
-    #    characters), and b64decode(..., validate=True) still accepts non-zero trailing pad bits
-    #    (RFC 4648 section 3.5), which would let the same signed bytes hash to distinct record IDs.
+    # 3. Payload and signature bytes. The model decodes base64 leniently (it drops invalid characters),
+    #    so both must also be standard base64 as written. That includes the unused bits before the
+    #    padding, which b64decode(validate=True) ignores and RFC 4648 section 3.5 wants to be zero.
     try:
         decode_canonical_b64(obj["payload"])
     except ValueError as e:
